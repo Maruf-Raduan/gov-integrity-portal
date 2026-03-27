@@ -2,30 +2,34 @@ import { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext(null);
 
+const ADMIN_EMAIL = 'admin@govintegrity.com';
+const ADMIN_PASSWORD = 'Admin@1234';
+
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    // Initialize from local storage
     useEffect(() => {
         const storedUser = localStorage.getItem('govPortalUser');
         if (storedUser) {
-            try {
-                setUser(JSON.parse(storedUser));
-            } catch (e) {
-                console.error("Failed to parse user from local storage.");
-            }
+            try { setUser(JSON.parse(storedUser)); } catch (e) { /* ignore */ }
         }
         setLoading(false);
     }, []);
 
     const login = (email, password) => {
-        // Mock login logic
+        // Admin account check
+        if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) {
+            const adminSession = { id: 'admin', name: 'Administrator', email: ADMIN_EMAIL, isAdmin: true };
+            setUser(adminSession);
+            localStorage.setItem('govPortalUser', JSON.stringify(adminSession));
+            return { success: true };
+        }
+
         const users = JSON.parse(localStorage.getItem('govPortalUsers') || '[]');
         const foundUser = users.find(u => u.email === email && u.password === password);
 
         if (foundUser) {
-            // Create session without password
             const { password: _, ...sessionUser } = foundUser;
             setUser(sessionUser);
             localStorage.setItem('govPortalUser', JSON.stringify(sessionUser));
@@ -36,6 +40,10 @@ export const AuthProvider = ({ children }) => {
     };
 
     const register = (userData) => {
+        if (userData.email === ADMIN_EMAIL) {
+            return { success: false, error: 'This email is reserved.' };
+        }
+
         const users = JSON.parse(localStorage.getItem('govPortalUsers') || '[]');
 
         if (users.some(u => u.email === userData.email)) {
@@ -50,7 +58,6 @@ export const AuthProvider = ({ children }) => {
         users.push(newUser);
         localStorage.setItem('govPortalUsers', JSON.stringify(users));
 
-        // Auto-login after register
         const { password: _, ...sessionUser } = newUser;
         setUser(sessionUser);
         localStorage.setItem('govPortalUser', JSON.stringify(sessionUser));
@@ -72,8 +79,6 @@ export const AuthProvider = ({ children }) => {
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error('useAuth must be used within an AuthProvider');
-    }
+    if (!context) throw new Error('useAuth must be used within an AuthProvider');
     return context;
 };

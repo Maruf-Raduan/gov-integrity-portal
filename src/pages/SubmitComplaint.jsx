@@ -1,59 +1,70 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Send, Camera, MapPin, User as UserIcon, FileText, CheckCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+
+const DRAFT_KEY = 'govPortalFormDraft';
 
 export default function SubmitComplaint() {
     const [step, setStep] = useState(1);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
-    const [formData, setFormData] = useState({
-        title: '',
-        category: '',
-        description: '',
-        department: '',
-        employeeName: '',
-        location: '',
-        date: '',
-        isAnonymous: true,
-        contact: ''
+    const [formData, setFormData] = useState(() => {
+        // Restore draft on mount
+        try {
+            const saved = localStorage.getItem(DRAFT_KEY);
+            if (saved) return JSON.parse(saved);
+        } catch {}
+        return { title: '', category: '', description: '', department: '', employeeName: '', location: '', date: '', isAnonymous: true, contact: '' };
     });
 
     const { user } = useAuth();
+    const { showToast } = useToast();
+
+    // Toast when restoring a draft
+    useEffect(() => {
+        const saved = localStorage.getItem(DRAFT_KEY);
+        if (saved) showToast('Draft restored — your previous progress has been saved.', 'info');
+    }, []); // eslint-disable-line
+
+    // Auto-save draft on formData change
+    useEffect(() => {
+        if (!isSuccess) {
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(formData));
+        }
+    }, [formData, isSuccess]);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: type === 'checkbox' ? checked : value
-        }));
+        setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (step < 3) {
-            setStep(step + 1);
-            return;
-        }
+        if (step < 3) { setStep(step + 1); return; }
 
         setIsSubmitting(true);
-        // Simulate API call and save to local storage
         setTimeout(() => {
             const trackingId = `GOV-${Math.floor(100000 + Math.random() * 900000)}`;
-            setFormData(prev => ({ ...prev, trackingId }));
-
-            const allComplaints = JSON.parse(localStorage.getItem('govPortalComplaints') || '[]');
-            allComplaints.push({
+            const complaint = {
                 ...formData,
-                userId: user?.id, // Associate with logged in user if exists
+                userId: user?.id,
                 trackingId,
                 status: 'review',
                 submissionDate: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
                 updates: [
                     { date: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), text: 'Complaint securely received and pending initial review.' }
                 ]
-            });
+            };
+
+            const allComplaints = JSON.parse(localStorage.getItem('govPortalComplaints') || '[]');
+            allComplaints.push(complaint);
             localStorage.setItem('govPortalComplaints', JSON.stringify(allComplaints));
 
+            // Clear draft on successful submit
+            localStorage.removeItem(DRAFT_KEY);
+
+            setFormData(prev => ({ ...prev, trackingId }));
             setIsSubmitting(false);
             setIsSuccess(true);
         }, 2000);
@@ -73,9 +84,9 @@ export default function SubmitComplaint() {
                     <div style={{ background: 'var(--bg-tertiary)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--border-color)', marginBottom: '2.5rem' }}>
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>Your Secure Tracking ID</p>
                         <p className="gradient-text" style={{ fontSize: '2rem', fontWeight: '700', letterSpacing: '2px' }}>
-                            {formData.trackingId || `GOV-${Math.floor(100000 + Math.random() * 900000)}`}
+                            {formData.trackingId}
                         </p>
-                        <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.5rem' }}>Please save this ID. You will need it to check the status of your complaint.</p>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.5rem' }}>Save this ID to check your complaint status.</p>
                     </div>
                     <button onClick={() => window.location.href = '/track'} className="btn btn-primary" style={{ width: '100%' }}>
                         Track Status Now
@@ -89,7 +100,6 @@ export default function SubmitComplaint() {
         <div className="container" style={{ padding: '3rem 1.5rem' }}>
             <div style={{ maxWidth: '800px', margin: '0 auto' }}>
 
-                {/* Header */}
                 <div style={{ marginBottom: '3rem', textAlign: 'center' }} className="animate-fade-in">
                     <h1 style={{ marginBottom: '1rem', fontSize: '2.5rem' }}>File a Report</h1>
                     <p style={{ color: 'var(--text-secondary)' }}>Provide detailed information to help authorities investigate effectively.</p>
@@ -112,11 +122,9 @@ export default function SubmitComplaint() {
                     ))}
                 </div>
 
-                {/* Form Container */}
                 <div className="glass-panel" style={{ padding: '2.5rem', animation: 'fadeIn 0.5s ease-out' }}>
                     <form onSubmit={handleSubmit}>
 
-                        {/* Step 1: Incident Overview */}
                         {step === 1 && (
                             <div className="animate-fade-in">
                                 <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -152,7 +160,6 @@ export default function SubmitComplaint() {
                             </div>
                         )}
 
-                        {/* Step 2: Employee & Location Info */}
                         {step === 2 && (
                             <div className="animate-fade-in">
                                 <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -178,7 +185,6 @@ export default function SubmitComplaint() {
                             </div>
                         )}
 
-                        {/* Step 3: Evidence & Submission */}
                         {step === 3 && (
                             <div className="animate-fade-in">
                                 <h3 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -213,20 +219,15 @@ export default function SubmitComplaint() {
                             </div>
                         )}
 
-                        {/* Form Actions */}
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '3rem', paddingTop: '2rem', borderTop: '1px solid var(--border-color)' }}>
                             {step > 1 ? (
-                                <button type="button" onClick={() => setStep(step - 1)} className="btn btn-secondary" disabled={isSubmitting}>
-                                    Back
-                                </button>
+                                <button type="button" onClick={() => setStep(step - 1)} className="btn btn-secondary" disabled={isSubmitting}>Back</button>
                             ) : <div></div>}
-
                             <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
                                 {isSubmitting ? 'Processing securely...' : (step < 3 ? 'Continue to Next Step' : 'Submit Formal Report')}
                                 {!isSubmitting && step === 3 && <Send size={18} />}
                             </button>
                         </div>
-
                     </form>
                 </div>
             </div>

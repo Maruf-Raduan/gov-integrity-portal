@@ -191,3 +191,56 @@ h3 { font-size: 1.75rem; }
   h2 { font-size: 2rem; }
   .grid-cols-2 { grid-template-columns: 1fr; }
 }
+
+/* Navbar responsive */
+.desktop-menu { display: none; }
+.mobile-toggle { display: block; }
+
+@media (min-width: 768px) {
+  .desktop-menu { display: flex !important; }
+  .mobile-toggle { display: none !important; }
+}
+
+/* ─── Light Mode ────────────────────────────────── */
+body.light {
+  --bg-primary:    #f4f6f9;
+  --bg-secondary:  #ffffff;
+  --bg-tertiary:   #edf0f5;
+  --text-primary:  #111827;
+  --text-secondary:#4b5563;
+  --text-muted:    #9ca3af;
+  --border-color:  rgba(0, 0, 0, 0.1);
+  --glass-bg:      rgba(255, 255, 255, 0.75);
+  --glass-border:  rgba(0, 0, 0, 0.08);
+}
+
+body.light .glass-panel {
+  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+}
+
+body.light .input-field {
+  background: #fff;
+  color: #111827;
+}
+
+body.light .input-field:focus {
+  background: #f9fafb;
+}
+
+/* ─── Toast Animation ───────────────────────────── */
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateX(40px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ─── Print Styles ──────────────────────────────── */
+@media print {
+  .no-print { display: none !important; }
+  nav, footer { display: none !important; }
+  body { background: white !important; color: black !important; }
+  .glass-panel { background: white !important; border: 1px solid #ccc !important; box-shadow: none !important; }
+  .gradient-text { -webkit-text-fill-color: #111 !important; color: #111 !important; background: none !important; }
+  .print-only { display: block !important; }
+  .container { padding: 0 !important; }
+  main { padding-top: 0 !important; }
+}
